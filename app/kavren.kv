@@ -1,0 +1,233 @@
+#:import dp kivy.metrics.dp
+
+<MessageBanner@MDBoxLayout>:
+    orientation: 'vertical'
+    adaptive_height: True
+    padding: '12dp', '8dp', '12dp', '8dp'
+    canvas.before:
+        Color:
+            rgba: app.chart_color('surface')
+        Rectangle:
+            pos: self.pos
+            size: self.size
+        Color:
+            rgba: app.chart_color('border')
+        Line:
+            rectangle: (self.x, self.y, self.width, self.height)
+            width: dp(1)
+    MDLabel:
+        id: message_label
+        theme_text_color: 'Custom'
+        text_color: app.palette['text']
+        halign: 'left'
+        size_hint_y: None
+        height: self.texture_size[1]
+        text_size: self.width, None
+
+
+<CalculatorScreen>:
+    name: 'calculator'
+    MDBoxLayout:
+        orientation: 'vertical'
+        md_bg_color: app.palette['background']
+
+        MDScrollView:
+            do_scroll_x: False
+            bar_color: app.palette['border']
+            MDBoxLayout:
+                orientation: 'vertical'
+                adaptive_height: True
+                size_hint_x: 1
+                width: self.parent.width
+                padding: '16dp', '20dp', '16dp', '16dp'
+                spacing: '12dp'
+
+                MDLabel:
+                    id: title_label
+                    font_style: 'Title'
+                    bold: True
+                    theme_text_color: 'Custom'
+                    text_color: app.palette['text']
+                    halign: 'left'
+                    size_hint_y: None
+                    height: self.texture_size[1]
+
+                MDLabel:
+                    id: hint_label
+                    font_style: 'Body'
+                    theme_text_color: 'Custom'
+                    text_color: app.palette['muted']
+                    halign: 'left'
+                    size_hint_y: None
+                    height: self.texture_size[1]
+
+                MDBoxLayout:
+                    id: form_fields
+                    orientation: 'vertical'
+                    adaptive_height: True
+                    spacing: '10dp'
+
+                MDButton:
+                    id: calculate_button
+                    style: 'filled'
+                    md_bg_color: app.palette['border']
+                    size_hint: 1, None
+                    height: '48dp'
+                    on_release: app.run_calculations()
+                    MDButtonText:
+                        id: calculate_button_text
+                        theme_text_color: 'Custom'
+                        text_color: app.palette['background']
+                        bold: True
+
+                MDLabel:
+                    id: results_title_label
+                    font_style: 'Title'
+                    bold: True
+                    theme_text_color: 'Custom'
+                    text_color: app.palette['text']
+                    halign: 'left'
+                    size_hint_y: None
+                    height: self.texture_size[1]
+
+                MDBoxLayout:
+                    id: results_box
+                    orientation: 'vertical'
+                    adaptive_height: True
+                    spacing: '10dp'
+
+
+<StatisticsScreen>:
+    name: 'statistics'
+    MDBoxLayout:
+        orientation: 'vertical'
+        md_bg_color: app.palette['background']
+
+        MDBoxLayout:
+            orientation: 'vertical'
+            adaptive_height: True
+            padding: '16dp', '20dp', '16dp', '8dp'
+            spacing: '10dp'
+
+            MDLabel:
+                id: title_label
+                font_style: 'Title'
+                bold: True
+                theme_text_color: 'Custom'
+                text_color: app.palette['text']
+                halign: 'left'
+                size_hint_y: None
+                height: self.texture_size[1]
+
+            MDBoxLayout:
+                orientation: 'horizontal'
+                adaptive_height: True
+                spacing: '8dp'
+
+                MDButton:
+                    id: metric_button
+                    style: 'outlined'
+                    line_color: app.palette['border']
+                    size_hint: 1, None
+                    height: '44dp'
+                    on_release: app.open_metric_menu(self)
+                    MDButtonText:
+                        id: metric_button_text
+                        theme_text_color: 'Custom'
+                        text_color: app.palette['text']
+
+                MDButton:
+                    id: clear_button
+                    style: 'outlined'
+                    line_color: app.palette['border']
+                    size_hint: None, None
+                    height: '44dp'
+                    on_release: app.clear_statistics()
+                    MDButtonText:
+                        id: clear_button_text
+                        theme_text_color: 'Custom'
+                        text_color: app.palette['text']
+
+        MDScrollView:
+            do_scroll_x: False
+            bar_color: app.palette['border']
+            MDBoxLayout:
+                id: charts_box
+                orientation: 'vertical'
+                adaptive_height: True
+                size_hint_x: 1
+                width: self.parent.width
+                padding: '16dp', '8dp', '16dp', '16dp'
+                spacing: '14dp'
+
+
+<SettingsScreen>:
+    name: 'settings'
+    MDBoxLayout:
+        orientation: 'vertical'
+        md_bg_color: app.palette['background']
+
+        MDScrollView:
+            do_scroll_x: False
+            bar_color: app.palette['border']
+            MDBoxLayout:
+                orientation: 'vertical'
+                adaptive_height: True
+                size_hint_x: 1
+                width: self.parent.width
+                padding: '16dp', '20dp', '16dp', '16dp'
+                spacing: '16dp'
+
+                MDLabel:
+                    id: title_label
+                    font_style: 'Title'
+                    bold: True
+                    theme_text_color: 'Custom'
+                    text_color: app.palette['text']
+                    halign: 'left'
+                    size_hint_y: None
+                    height: self.texture_size[1]
+
+                MDLabel:
+                    id: language_title
+                    font_style: 'Headline'
+                    theme_text_color: 'Custom'
+                    text_color: app.palette['text']
+                    halign: 'left'
+                    size_hint_y: None
+                    height: self.texture_size[1]
+
+                MDBoxLayout:
+                    id: language_buttons
+                    orientation: 'horizontal'
+                    adaptive_height: True
+                    spacing: '8dp'
+
+                MDBoxLayout:
+                    orientation: 'horizontal'
+                    adaptive_height: True
+                    spacing: '12dp'
+                    MDLabel:
+                        id: theme_title
+                        font_style: 'Headline'
+                        theme_text_color: 'Custom'
+                        text_color: app.palette['text']
+                        valign: 'center'
+                        size_hint_y: None
+                        height: '44dp'
+                    MDSwitch:
+                        id: theme_switch
+                        active: False
+                        on_active: app.set_theme('Light' if self.active else 'Dark')
+
+                MDButton:
+                    id: github_button
+                    style: 'outlined'
+                    line_color: app.palette['border']
+                    size_hint: 1, None
+                    height: '48dp'
+                    on_release: app.open_github()
+                    MDButtonText:
+                        id: github_button_text
+                        theme_text_color: 'Custom'
+                        text_color: app.palette['text']
