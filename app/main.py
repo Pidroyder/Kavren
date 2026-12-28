@@ -1,4 +1,6 @@
 import os
+import sys
+import traceback
 
 from kivy.clock import Clock
 from kivy.factory import Factory
@@ -139,7 +141,6 @@ class KavrenApp(MDApp):
         self.settings_screen.build_language_buttons(self)
         self.ids_refresh(root)
         self.statistics_screen.refresh()
-        self.setup_window_insets()
         return root
 
     def ids_refresh(self, root=None):
@@ -411,6 +412,7 @@ class KavrenApp(MDApp):
     def setup_window_insets(self):
         if platform != 'android':
             return
+        from android.runnable import run_on_ui_thread
         from jnius import PythonJavaClass, autoclass, java_method
 
         app = self
@@ -427,36 +429,58 @@ class KavrenApp(MDApp):
                 'Landroid/view/WindowInsets;'
             )
             def onApplyWindowInsets(self, view, insets):
-                app.update_window_insets(insets)
+                try:
+                    inset_type = autoclass(
+                        'android.view.WindowInsets$Type'
+                    ).systemBars()
+                    bars = insets.getInsets(inset_type)
+                    top_px, bottom_px = bars.top, bars.bottom
+                except Exception:
+                    try:
+                        top_px = insets.getSystemWindowInsetTop()
+                        bottom_px = insets.getSystemWindowInsetBottom()
+                    except Exception:
+                        top_px = bottom_px = 0
+                Clock.schedule_once(
+                    lambda _interval: app.set_window_insets(
+                        top_px, bottom_px
+                    ),
+                    0,
+                )
                 return insets
 
-        activity = autoclass('org.kivy.android.PythonActivity').mActivity
-        decor_view = activity.getWindow().getDecorView()
+        def attach_insets_listener():
+            try:
+                activity = autoclass(
+                    'org.kivy.android.PythonActivity'
+                ).mActivity
+                decor_view = activity.getWindow().getDecorView()
+                decor_view.setOnApplyWindowInsetsListener(
+                    self._insets_listener
+                )
+                decor_view.requestApplyInsets()
+            except Exception:
+                pass
+
         self._insets_listener = InsetsListener()
-        decor_view.setOnApplyWindowInsetsListener(self._insets_listener)
-        decor_view.requestApplyInsets()
-        insets = decor_view.getRootWindowInsets()
-        if insets is not None:
-            self.update_window_insets(insets)
+        self._attach_insets_runnable = run_on_ui_thread(
+            attach_insets_listener
+        )
+        self._attach_insets_runnable()
 
-    def update_window_insets(self, insets):
-        from jnius import autoclass
-
-        try:
-            inset_type = autoclass(
-                'android.view.WindowInsets$Type'
-            ).systemBars()
-            bars_insets = insets.getInsets(inset_type)
-            top_px = bars_insets.top
-            bottom_px = bars_insets.bottom
-        except Exception:
-            top_px = insets.getSystemWindowInsetTop()
-            bottom_px = insets.getSystemWindowInsetBottom()
+    def set_window_insets(self, top_px, bottom_px):
         self.top_inset = top_px
         self.bottom_inset = bottom_px
 
+    def on_start(self):
+        Clock.schedule_once(
+            lambda _interval: self.setup_window_insets(), 0.5
+        )
+
     def on_resume(self):
-        self.setup_window_insets()
+        Clock.schedule_once(
+            lambda _interval: self.setup_window_insets(), 0.5
+        )
         return True
 
     def show_message(self, localization_key=None, text=''):
@@ -475,5 +499,32 @@ class KavrenApp(MDApp):
         open_github()
 
 
+def log_startup_error(exception_type, exception_value, traceback_object):
+    directory = os.path.expanduser('~')
+    try:
+        from jnius import autoclass
+        activity = autoclass('org.kivy.android.PythonActivity').mActivity
+        external_dir = activity.getExternalFilesDir(None)
+        if external_dir is not None:
+            directory = external_dir.getAbsolutePath()
+    except Exception:
+        pass
+    try:
+        with open(
+            os.path.join(directory, 'kavren_error.log'),
+            'w',
+            encoding='utf-8',
+        ) as log_file:
+            log_file.write(''.join(traceback.format_exception(
+                exception_type, exception_value, traceback_object
+            )))
+    except OSError:
+        pass
+
+
 if __name__ == '__main__':
-    KavrenApp().run()
+    try:
+        KavrenApp().run()
+    except Exception:
+        log_startup_error(*sys.exc_info())
+        raise
