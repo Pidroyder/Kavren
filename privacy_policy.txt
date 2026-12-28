@@ -1,0 +1,39 @@
+Kavren Privacy Policy
+
+This privacy policy describes how the Kavren app handles your data.
+
+In short
+
+Kavren does not collect, transmit, or store your data outside your device.
+
+What data the app uses
+
+The app works with data that you enter yourself (for example, body parameters and metrics for calculations). This data is used solely to perform calculations and build charts inside the app.
+
+Where data is stored
+
+All data you enter is stored only locally on your device. The app does not send it to servers, does not sync it with the cloud, and does not share it with third parties.
+
+Sharing data with third parties
+
+The app does not share your data with third parties. It does not use analytics, advertising networks, or third-party services that collect personal information.
+
+Permissions
+
+The app does not request access to data that is not necessary for its operation.
+
+Deleting data
+
+You can delete all data simply by uninstalling the app or clearing its data in your device settings.
+
+Changes to this policy
+
+This privacy policy may be updated. The current version is always available in this repository.
+
+Contact
+
+If you have any questions about privacy, please create an Issue in this repository: https://github.com/Pidroyder/Kavren/issues
+
+Author
+
+GitHub: https://github.com/Pidroyder
