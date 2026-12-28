@@ -4,8 +4,13 @@ from kivy.clock import Clock
 from kivy.factory import Factory
 from kivy.lang import Builder
 from kivy.metrics import dp
-from kivy.properties import DictProperty, StringProperty
-from kivy.utils import get_color_from_hex
+from kivy.properties import (
+    DictProperty,
+    NumericProperty,
+    StringProperty,
+)
+from kivy.uix.widget import Widget
+from kivy.utils import get_color_from_hex, platform
 from kivymd.app import MDApp
 from kivymd.uix.boxlayout import MDBoxLayout
 from kivymd.uix.label import MDLabel
@@ -63,6 +68,8 @@ class KavrenApp(MDApp):
     settings_language = StringProperty('system')
     theme_name = StringProperty('Dark')
     palette = DictProperty(PALETTES['Dark'])
+    top_inset = NumericProperty(0)
+    bottom_inset = NumericProperty(0)
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -100,23 +107,47 @@ class KavrenApp(MDApp):
             self.settings_screen,
         ):
             self.screen_manager.add_widget(screen)
-        root = MDBoxLayout(orientation='vertical')
+        root = MDBoxLayout(
+            orientation='vertical', md_bg_color=self.palette['background']
+        )
+        self.root_layout = root
+        top_spacer = Widget(size_hint_y=None, height=self.top_inset)
+        self.bind(
+            top_inset=lambda _instance, value: setattr(
+                top_spacer, 'height', value
+            )
+        )
+        self.bottom_spacer = MDBoxLayout(
+            size_hint_y=None,
+            height=self.bottom_inset,
+            md_bg_color=self.palette['surface'],
+        )
+        self.bind(
+            bottom_inset=lambda _instance, value: setattr(
+                self.bottom_spacer, 'height', value
+            )
+        )
+        root.add_widget(top_spacer)
         root.add_widget(self.screen_manager)
         self.message_banner = Builder.load_string('MessageBanner:\n')
         root.add_widget(self.message_banner)
         self.navigation_bar = self.build_navigation_bar()
         root.add_widget(self.navigation_bar)
+        root.add_widget(self.bottom_spacer)
         self.calculator_screen.build_fields(self)
         self.calculator_screen.show_report(self, self.last_report)
         self.settings_screen.build_language_buttons(self)
         self.ids_refresh(root)
         self.statistics_screen.refresh()
+        self.setup_window_insets()
         return root
 
     def ids_refresh(self, root=None):
         self.localize_widgets(root)
         self.theme_cls.theme_style = self.theme_name
         self.navigation_bar.md_bg_color = self.palette['surface']
+        self.bottom_spacer.md_bg_color = self.palette['surface']
+        self.root_layout.md_bg_color = self.palette['background']
         self.syncing_theme = True
         self.settings_screen.ids.theme_switch.active = (
             self.theme_name == 'Light'
@@ -362,6 +393,8 @@ class KavrenApp(MDApp):
         self.palette = PALETTES.get(theme_name, PALETTES['Dark'])
         self.theme_cls.theme_style = theme_name
         self.navigation_bar.md_bg_color = self.palette['surface']
+        self.bottom_spacer.md_bg_color = self.palette['surface']
+        self.root_layout.md_bg_color = self.palette['background']
         self.syncing_theme = True
         self.settings_screen.ids.theme_switch.active = (
             theme_name == 'Light'
@@ -374,6 +407,57 @@ class KavrenApp(MDApp):
         self.calculator_screen.show_report(self, self.last_report)
         self.settings_screen.build_language_buttons(self)
         self.statistics_screen.refresh()
+
+    def setup_window_insets(self):
+        if platform != 'android':
+            return
+        from jnius import PythonJavaClass, autoclass, java_method
+
+        app = self
+
+        class InsetsListener(PythonJavaClass):
+            '''Слушатель отступов системных панелей Android.'''
+            __javainterfaces__ = [
+                'android/view/View$OnApplyWindowInsetsListener'
+            ]
+            __javacontext__ = 'app'
+
+            @java_method(
+                '(Landroid/view/View;Landroid/view/WindowInsets;)'
+                'Landroid/view/WindowInsets;'
+            )
+            def onApplyWindowInsets(self, view, insets):
+                app.update_window_insets(insets)
+                return insets
+
+        activity = autoclass('org.kivy.android.PythonActivity').mActivity
+        decor_view = activity.getWindow().getDecorView()
+        self._insets_listener = InsetsListener()
+        decor_view.setOnApplyWindowInsetsListener(self._insets_listener)
+        decor_view.requestApplyInsets()
+        insets = decor_view.getRootWindowInsets()
+        if insets is not None:
+            self.update_window_insets(insets)
+
+    def update_window_insets(self, insets):
+        from jnius import autoclass
+
+        try:
+            inset_type = autoclass(
+                'android.view.WindowInsets$Type'
+            ).systemBars()
+            bars_insets = insets.getInsets(inset_type)
+            top_px = bars_insets.top
+            bottom_px = bars_insets.bottom
+        except Exception:
+            top_px = insets.getSystemWindowInsetTop()
+            bottom_px = insets.getSystemWindowInsetBottom()
+        self.top_inset = top_px
+        self.bottom_inset = bottom_px
+
+    def on_resume(self):
+        self.setup_window_insets()
+        return True
 
     def show_message(self, localization_key=None, text=''):
         message = (

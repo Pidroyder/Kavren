@@ -1,17 +1,25 @@
 #:import dp kivy.metrics.dp
+#:import get_color_from_hex kivy.utils.get_color_from_hex
+
+<MDNavigationBar>:
+    theme_bg_color: 'Custom'
+    md_bg_color: app.palette['surface']
 
 <MessageBanner@MDBoxLayout>:
     orientation: 'vertical'
-    adaptive_height: True
+    size_hint_y: None
+    height: self.minimum_height if message_label.text else 0
     padding: '12dp', '8dp', '12dp', '8dp'
+    opacity: 1 if message_label.text else 0
+    disabled: message_label.text == ''
     canvas.before:
         Color:
-            rgba: app.chart_color('surface')
+            rgba: get_color_from_hex(app.palette['surface'])
         Rectangle:
             pos: self.pos
             size: self.size
         Color:
-            rgba: app.chart_color('border')
+            rgba: get_color_from_hex(app.palette['border'])
         Line:
             rectangle: (self.x, self.y, self.width, self.height)
             width: dp(1)

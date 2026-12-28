@@ -1,6 +1,8 @@
 import os
 import sqlite3
 
+from kivy.utils import platform
+
 DATABASE_NAME = 'kavren.db'
 DATABASE_DIRECTORY = '.kavren'
 
@@ -32,9 +34,12 @@ CREATE INDEX IF NOT EXISTS idx_calculations_date
 
 
 def get_database_path():
-    return os.path.join(
-        os.path.expanduser('~'), DATABASE_DIRECTORY, DATABASE_NAME
-    )
+    if platform == 'android':
+        from android.storage import app_storage_path
+        base_directory = app_storage_path()
+    else:
+        base_directory = os.path.expanduser('~')
+    return os.path.join(base_directory, DATABASE_DIRECTORY, DATABASE_NAME)
 
 
 def create_connection(database_path=None):
